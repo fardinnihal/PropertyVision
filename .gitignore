@@ -1,0 +1,15 @@
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+
+# The REI dataset licence forbids redistribution, so images never go in the repo.
+data/
+*.zip
+
+# Pretrained weights are supplied locally; see README.
+models/*
+!models/README.md
+
+# Generated results
+outputs/
