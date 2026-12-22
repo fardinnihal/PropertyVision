@@ -19,9 +19,23 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Add the pretrained models to `models/clip/` and `models/segformer/`.
-[models/README.md](models/README.md) lists the exact files. The app never
-downloads models itself.
+The first run downloads these pretrained models from Hugging Face and caches them:
+
+- `openai/clip-vit-base-patch32`
+- `nvidia/segformer-b0-finetuned-ade-512-512`
+
+## Split the dataset and evaluate
+
+Unzip the REI dataset to `Downloads/REI-Dataset` in your home folder, or pass
+another folder with `--data`.
+
+```bash
+# Write data/splits.csv (70% train, 15% val, 15% test)
+python -m propertyvision prepare
+
+# Score room classification and write outputs/evaluation.json
+python -m propertyvision evaluate
+```
 
 ## Run the dashboard
 
@@ -29,16 +43,11 @@ downloads models itself.
 streamlit run app.py
 ```
 
-## Use the command line
+The "Model performance" tab shows the evaluation results.
+
+## Export JSON from the command line
 
 ```bash
-# Extract the REI archive and write data/splits.csv (70% train, 15% val, 15% test)
-python -m propertyvision prepare --zip REI-Dataset.zip
-
-# Score room classification; the dashboard reads the resulting file
-python -m propertyvision evaluate --split test
-
-# Analyse photos and export JSON
 python -m propertyvision analyze photo1.jpg photo2.jpg -o outputs/results.json
 ```
 

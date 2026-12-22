@@ -9,7 +9,6 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from propertyvision.models import ModelFilesError
 from propertyvision.pipeline import PropertyAnalyzer, to_json
 from propertyvision.preprocess import decode_image
 
@@ -21,7 +20,7 @@ HIGHLIGHT = np.array([42, 120, 214])
 
 @st.cache_resource(show_spinner="Loading CLIP and SegFormer…")
 def get_analyzer():
-    return PropertyAnalyzer.from_local_models()
+    return PropertyAnalyzer.from_pretrained()
 
 
 def analyze_upload(analyzer, upload):
@@ -101,7 +100,7 @@ def analyze_page():
         return
     try:
         analyzer = get_analyzer()
-    except ModelFilesError as error:
+    except OSError as error:
         st.error(f"The models can't be loaded. {error}")
         return
 

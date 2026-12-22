@@ -1,4 +1,3 @@
-import zipfile
 from collections import Counter
 
 import cv2
@@ -45,18 +44,6 @@ def test_split_is_stratified_repeatable_and_keeps_groups_together():
         assert abs(counts["test"] - 30) <= 2
     split_of = {r["path"]: r["split"] for r in rows}
     assert all(split_of[f"kitchen/{i}"] == split_of[f"kitchen/{i + 1}"] for i in range(0, 200, 2))
-
-
-def test_extract_takes_only_class_images(tmp_path):
-    archive = tmp_path / "rei.zip"
-    with zipfile.ZipFile(archive, "w") as handle:
-        handle.writestr("kitchen/a.jpg", b"x")
-        handle.writestr("README.docx", b"x")
-        handle.writestr("kitchen/run.py", b"x")
-    dataset.extract(archive, tmp_path / "out")
-    files = [p.relative_to(tmp_path / "out").as_posix()
-             for p in (tmp_path / "out").rglob("*") if p.is_file()]
-    assert files == ["kitchen/a.jpg"]
 
 
 def test_manifest_round_trip(tmp_path):

@@ -1,9 +1,8 @@
-"""Extract the REI dataset and split it into train, validation and test sets."""
+"""Read the REI dataset and split it into train, validation and test sets."""
 
 import csv
 import hashlib
 import random
-import zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import cv2
 
 from .preprocess import load_image
 
-# Folder name in the REI archive -> label used throughout the project.
+# Folder name in the REI dataset -> label used throughout the project.
 CLASS_FOLDERS = {
     "backyard": "backyard",
     "bathroom": "bathroom",
@@ -22,15 +21,6 @@ CLASS_FOLDERS = {
 }
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 SPLITS = {"train": 0.70, "val": 0.15, "test": 0.15}
-
-
-def extract(zip_path, destination):
-    """Extract only the images in the known class folders."""
-    with zipfile.ZipFile(zip_path) as archive:
-        for member in archive.infolist():
-            path = Path(member.filename)
-            if path.parent.name in CLASS_FOLDERS and path.suffix.lower() in IMAGE_SUFFIXES:
-                archive.extract(member, destination)
 
 
 def difference_hash(image):

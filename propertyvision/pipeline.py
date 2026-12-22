@@ -1,13 +1,12 @@
 """Run every analysis step on an image and combine the results."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from .brightness import analyze_brightness
-from .models import ClipClassifier, Segmenter, models_dir
+from .models import CLIP_MODEL, SEGFORMER_MODEL, ClipClassifier, Segmenter
 
 ROOM_PROMPTS = {
     "backyard": ["a photo of the backyard of a house", "a photo of a patio or garden behind a house"],
@@ -67,12 +66,9 @@ class PropertyAnalyzer:
         self.segmenter = segmenter
 
     @classmethod
-    def from_local_models(cls, folder=None, device=None):
-        folder = Path(folder) if folder else models_dir()
+    def from_pretrained(cls, clip=CLIP_MODEL, segformer=SEGFORMER_MODEL, device=None):
         device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        return cls(
-            ClipClassifier(folder / "clip", device), Segmenter(folder / "segformer", device)
-        )
+        return cls(ClipClassifier(clip, device), Segmenter(segformer, device))
 
     def analyze(self, image, name):
         """Return (result, mask). `result` is ready to be written as JSON."""

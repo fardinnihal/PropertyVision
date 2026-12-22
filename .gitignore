@@ -7,9 +7,5 @@ venv/
 data/
 *.zip
 
-# Pretrained weights are supplied locally; see README.
-models/*
-!models/README.md
-
 # Generated results
 outputs/

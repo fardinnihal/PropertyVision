@@ -1,53 +1,28 @@
-"""Load CLIP and SegFormer from local folders. Nothing is downloaded."""
+"""Load the pretrained CLIP and SegFormer models with Hugging Face Transformers.
 
-import json
-import os
-from pathlib import Path
+Weights are downloaded on first use and then read from the local cache.
+"""
 
 import torch
 from PIL import Image
 from transformers import (
-    AutoTokenizer,
-    CLIPImageProcessor,
     CLIPModel,
+    CLIPProcessor,
     SegformerForSemanticSegmentation,
     SegformerImageProcessor,
 )
 
-DEFAULT_MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
-WEIGHT_FILES = ("model.safetensors", "pytorch_model.bin")
-
-
-class ModelFilesError(RuntimeError):
-    """The local model files are missing or are for the wrong model."""
-
-
-def models_dir():
-    return Path(os.environ.get("PROPERTYVISION_MODELS_DIR", DEFAULT_MODELS_DIR))
-
-
-def check_model_folder(folder, model_type, extra_files=()):
-    folder = Path(folder)
-    required = ("config.json", "preprocessor_config.json", *extra_files)
-    missing = [name for name in required if not (folder / name).is_file()]
-    if not any((folder / name).is_file() for name in WEIGHT_FILES):
-        missing.append(" or ".join(WEIGHT_FILES))
-    if missing:
-        raise ModelFilesError(f"{folder} is missing: {', '.join(missing)}. See models/README.md.")
-    found = json.loads((folder / "config.json").read_text(encoding="utf-8")).get("model_type")
-    if found != model_type:
-        raise ModelFilesError(f"{folder} holds a '{found}' model, but '{model_type}' is needed.")
+CLIP_MODEL = "openai/clip-vit-base-patch32"
+SEGFORMER_MODEL = "nvidia/segformer-b0-finetuned-ade-512-512"
 
 
 class ClipClassifier:
     """Zero-shot image classification against text prompts."""
 
-    def __init__(self, folder, device="cpu"):
-        check_model_folder(folder, "clip", extra_files=("tokenizer.json",))
+    def __init__(self, name=CLIP_MODEL, device="cpu"):
         self.device = device
-        self.model = CLIPModel.from_pretrained(folder, local_files_only=True).to(device).eval()
-        self.image_processor = CLIPImageProcessor.from_pretrained(folder, local_files_only=True)
-        self.tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
+        self.model = CLIPModel.from_pretrained(name).to(device).eval()
+        self.processor = CLIPProcessor.from_pretrained(name)
         self._text_cache = {}
 
     @torch.inference_mode()
@@ -57,7 +32,7 @@ class ClipClassifier:
         if key not in self._text_cache:
             vectors = []
             for texts in prompts.values():
-                tokens = self.tokenizer(list(texts), padding=True, return_tensors="pt")
+                tokens = self.processor(text=list(texts), padding=True, return_tensors="pt")
                 output = self.model.text_model(
                     input_ids=tokens["input_ids"].to(self.device),
                     attention_mask=tokens["attention_mask"].to(self.device),
@@ -72,7 +47,7 @@ class ClipClassifier:
     def classify(self, images, prompts):
         """Return one {label: probability} dict per image."""
         text = self._text_features(prompts)
-        pixels = self.image_processor(
+        pixels = self.processor(
             images=[Image.fromarray(image) for image in images], return_tensors="pt"
         )["pixel_values"].to(self.device)
         output = self.model.vision_model(pixel_values=pixels)
@@ -85,18 +60,11 @@ class ClipClassifier:
 class Segmenter:
     """SegFormer semantic segmentation with ADE20K labels."""
 
-    def __init__(self, folder, device="cpu"):
-        check_model_folder(folder, "segformer")
+    def __init__(self, name=SEGFORMER_MODEL, device="cpu"):
         self.device = device
-        self.model = SegformerForSemanticSegmentation.from_pretrained(
-            folder, local_files_only=True
-        ).to(device).eval()
-        self.processor = SegformerImageProcessor.from_pretrained(folder, local_files_only=True)
+        self.model = SegformerForSemanticSegmentation.from_pretrained(name).to(device).eval()
+        self.processor = SegformerImageProcessor.from_pretrained(name)
         self.labels = {int(i): name for i, name in self.model.config.id2label.items()}
-        if "floor" not in self.labels.values():
-            raise ModelFilesError(
-                f"{folder} has no 'floor' class. Use a SegFormer checkpoint fine-tuned on ADE20K."
-            )
 
     @torch.inference_mode()
     def segment(self, image):

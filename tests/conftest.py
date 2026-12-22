@@ -10,6 +10,7 @@ from transformers import (
     CLIPConfig,
     CLIPImageProcessor,
     CLIPModel,
+    CLIPProcessor,
     PreTrainedTokenizerFast,
     SegformerConfig,
     SegformerForSemanticSegmentation,
@@ -32,10 +33,10 @@ def model_folder(tmp_path_factory):
     tokenizer.post_processor = processors.TemplateProcessing(
         single="<s> $A </s>", special_tokens=[("<s>", 2), ("</s>", 3)]
     )
-    PreTrainedTokenizerFast(
+    fast_tokenizer = PreTrainedTokenizerFast(
         tokenizer_object=tokenizer, pad_token="<pad>", unk_token="<unk>",
         bos_token="<s>", eos_token="</s>",
-    ).save_pretrained(folder / "clip")
+    )
     small = {"hidden_size": 16, "intermediate_size": 16, "num_hidden_layers": 1,
              "num_attention_heads": 2}
     CLIPModel(
@@ -46,9 +47,10 @@ def model_folder(tmp_path_factory):
             projection_dim=8,
         )
     ).save_pretrained(folder / "clip")
-    CLIPImageProcessor(
+    image_processor = CLIPImageProcessor(
         size={"shortest_edge": 32}, crop_size={"height": 32, "width": 32}
-    ).save_pretrained(folder / "clip")
+    )
+    CLIPProcessor(image_processor, fast_tokenizer).save_pretrained(folder / "clip")
 
     names = ["wall", "floor", "window"]
     SegformerForSemanticSegmentation(

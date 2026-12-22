@@ -6,7 +6,6 @@ import pytest
 
 from propertyvision.brightness import analyze_brightness
 from propertyvision.evaluate import evaluate_rooms, score
-from propertyvision.models import ClipClassifier, ModelFilesError, Segmenter
 from propertyvision.pipeline import PropertyAnalyzer, crop_floor, feature_coverage, to_json
 from propertyvision.preprocess import decode_image
 
@@ -95,20 +94,15 @@ def test_flooring_needs_an_indoor_room_and_visible_floor(room, floor_rows, asses
         assert result["flooring"]["floor_coverage"] == 0.4
 
 
-def test_local_models_run_end_to_end_and_export_json(model_folder):
-    analyzer = PropertyAnalyzer.from_local_models(model_folder, device="cpu")
+def test_pretrained_models_run_end_to_end_and_export_json(model_folder):
+    analyzer = PropertyAnalyzer.from_pretrained(
+        model_folder / "clip", model_folder / "segformer", device="cpu"
+    )
     image = np.random.default_rng(0).integers(0, 255, (90, 120, 3), dtype=np.uint8)
     result, mask = analyzer.analyze(image, "küche.jpg")
     assert mask.shape == (90, 120)
     assert sum(result["room"]["scores"].values()) == pytest.approx(1, abs=0.001)
     assert json.loads(to_json([result]))["results"][0]["image"] == "küche.jpg"
-
-
-def test_missing_and_mismatched_model_files_are_explained(model_folder, tmp_path):
-    with pytest.raises(ModelFilesError, match="config.json"):
-        ClipClassifier(tmp_path)
-    with pytest.raises(ModelFilesError, match="'clip' model"):
-        Segmenter(model_folder / "clip")
 
 
 def test_score():
